@@ -7,7 +7,7 @@ export function fixture() { return JSON.parse(readFileSync(new URL('../../src/in
 export function setup() {
   const {publicKey,privateKey}=generateKeyPairSync('ed25519');
   const state={now:NOW,calls:0,bundle:fixture()};
-  const principals=new Map([['synthetic-reviewer',{active:true,consent_active:true,consent_expires:NOW+3600,permissions:['omnis:reports:read'],assignments:[request]}]]);
+  const principals=new Map([['synthetic-reviewer',{active:true,consent_active:true,consent_expires:NOW+3600,permissions:['omnis:reports:read'],assignments:[{...request,terms_hash:state.bundle.viability.terms_hash}]}]]);
   const revokedTokens=new Set();
   const issue=(changes={},header={alg:'EdDSA',typ:'JWT'})=>{
     const claims={iss:'synthetic-issuer',aud:'omnis-local',sub:'synthetic-reviewer',jti:'fixture-token-1',iat:NOW,nbf:NOW,exp:NOW+600,synthetic:true,...changes};

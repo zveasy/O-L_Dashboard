@@ -26,10 +26,13 @@ export function createReportService({ publicKey, issuer, audience, principals, r
       const principal = principals.get(claims.sub);
       // Registry is supplied by trusted server configuration and checked on every request.
       if (!principal || principal.active !== true || principal.consent_active !== true || !Number.isSafeInteger(principal.consent_expires) || principal.consent_expires <= now || !principal.permissions?.includes('omnis:reports:read') || !principal.assignments?.some(a => a.entity_id === request.entity_id && a.case_id === request.case_id)) throw Error('Permission or consent denied');
+      const assignment = principal.assignments.find(a => a.entity_id === request.entity_id && a.case_id === request.case_id);
+      hash(assignment.terms_hash);
       const bundle = loadReports(Object.freeze({...request}), claims.sub);
       exact(bundle,['viability','capital','capital_source','portfolio']);
       const today = new Date(now * 1000).toISOString().slice(0,10);
       validateViability(bundle.viability,request.entity_id,today);
+      if (bundle.viability.terms_hash !== assignment.terms_hash) throw Error('Case terms binding mismatch');
       validatePortfolio(bundle.portfolio,request.entity_id,request.case_id,today);
       validateCapital(bundle.capital);
       exact(bundle.capital_source,['entity_id','case_id','as_of','expires_on','receipt_hash']);

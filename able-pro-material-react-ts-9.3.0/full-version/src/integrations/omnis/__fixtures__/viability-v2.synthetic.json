@@ -1,0 +1,30 @@
+{
+  "schema_version": "2.0",
+  "synthetic": true,
+  "environment": "development",
+  "entity_id": "synthetic-ol",
+  "report_id": "fabricated-dashboard-original",
+  "source_id": "capital-fabricated-regression",
+  "source_version": "827b4957ea9ff5ea3d88566600d1afa7a8ef1e4b",
+  "terms_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "as_of": "2026-11-29",
+  "expires_on": "2026-12-31",
+  "evidence_status": "UNVERIFIED",
+  "kind": "O-L_Dashboard.viability",
+  "payload": {
+    "required_equity": "300000.00",
+    "required_liquidity": "100000.00",
+    "required_debt": "700000.00",
+    "minimum_dscr": "0.511",
+    "risk_adjusted_npv": "-100000.00",
+    "mathematical_status": "HOLD",
+    "commercial_status": "HOLD",
+    "operational_status": "HOLD",
+    "committed_bank_funding": "0.00",
+    "third_party_aum": "0.00",
+    "forecast_inclusion": false,
+    "scale_mode_active": false,
+    "trading_profit_dependency": false,
+    "currency": "USD"
+  }
+}

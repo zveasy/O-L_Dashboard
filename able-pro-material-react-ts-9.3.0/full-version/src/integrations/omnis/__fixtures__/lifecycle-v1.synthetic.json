@@ -1,0 +1,45 @@
+{
+  "schema_version": "ol.lifecycle-dashboard.1",
+  "context": {
+    "schema_version": "ol.unified-transaction.1",
+    "case_id": "synthetic-case-utl-001",
+    "borrower_id": "synthetic-borrower-utl-001",
+    "manufacturer_id": "synthetic-manufacturer-utl-001",
+    "operator_id": "synthetic-operator-utl-001",
+    "equipment_asset_id": "synthetic-asset-utl-001",
+    "financing_application_id": "synthetic-application-utl-001",
+    "transaction_id": "synthetic-transaction-utl-001",
+    "lender_id": null,
+    "terms_version": 1,
+    "terms_hash": "4ffd4c6185fa6d6ae116279d82b00451305aa16f578c6f5ad06404512c9656cd",
+    "evidence_version": 1,
+    "consent_version": 1,
+    "correlation_id": "synthetic-correlation-utl-001",
+    "event_sequence": 1,
+    "synthetic": true,
+    "evidence_status": "UNVERIFIED",
+    "source_owner_acceptance": "PROVISIONAL_NOT_ACCEPTED"
+  },
+  "source_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "as_of": "2026-11-29",
+  "expires_on": "2026-12-29",
+  "economics": {
+    "hypothetical_bank_financing": "1000000.00",
+    "modeled_ol_earnings": "0.00",
+    "manufacturer_economics": "0.00",
+    "customer_affordability": "1.74",
+    "outstanding_simulated_debt": "0.00"
+  },
+  "history": [],
+  "risk_events": [
+    "Synthetic fixture only; source liquidity missing; simulated closing blocked"
+  ],
+  "actual_bank_commitments": "0.00",
+  "actual_funded_assets": "0.00",
+  "third_party_aum": "0.00",
+  "distributable_investment_capital": "0.00",
+  "commercial_status": "HOLD",
+  "operational_status": "HOLD",
+  "forecast_inclusion": false,
+  "scale_mode_active": false
+}

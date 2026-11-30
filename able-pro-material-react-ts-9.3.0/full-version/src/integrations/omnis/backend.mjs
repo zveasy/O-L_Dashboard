@@ -1,4 +1,5 @@
 import { verify, createHash } from 'node:crypto';
+import { validateLifecycle } from './lifecycleContracts.mjs';
 import { exact, text, validateViability, validatePortfolio, validateCapital, fresh, hash } from './contracts.mjs';
 
 function decode(part) {
@@ -7,11 +8,10 @@ function decode(part) {
   if (bytes.toString('base64url') !== part) throw Error('Noncanonical JWT');
   return JSON.parse(bytes.toString('utf8'));
 }
-export function createReportService({ publicKey, issuer, audience, principals, revokedTokens, loadReports, clock }) {
+export function createReportService({ publicKey, issuer, audience, principals, revokedTokens, loadReports, clock, loadLifecycle, withLifecycleAccess }) {
   text(issuer); text(audience);
   if (publicKey?.asymmetricKeyType !== 'ed25519' || !(principals instanceof Map) || !(revokedTokens instanceof Set) || typeof loadReports !== 'function' || typeof clock !== 'function') throw Error('Trusted configuration required');
-  return Object.freeze({
-    read(token, request) {
+  function authenticate(token, request) {
       exact(request,['entity_id','case_id']); text(request.entity_id); text(request.case_id);
       if (typeof token !== 'string' || token.length > 8192) throw Error('Bearer token required');
       const parts = token.split('.'); if (parts.length !== 3) throw Error('Malformed JWT');
@@ -28,6 +28,11 @@ export function createReportService({ publicKey, issuer, audience, principals, r
       if (!principal || principal.active !== true || principal.consent_active !== true || !Number.isSafeInteger(principal.consent_expires) || principal.consent_expires <= now || !principal.permissions?.includes('omnis:reports:read') || !principal.assignments?.some(a => a.entity_id === request.entity_id && a.case_id === request.case_id)) throw Error('Permission or consent denied');
       const assignment = principal.assignments.find(a => a.entity_id === request.entity_id && a.case_id === request.case_id);
       hash(assignment.terms_hash);
+      return { claims, assignment, now };
+  }
+  return Object.freeze({
+    read(token, request) {
+      const { claims, assignment, now } = authenticate(token, request);
       const bundle = loadReports(Object.freeze({...request}), claims.sub);
       exact(bundle,['viability','capital','capital_source','portfolio']);
       const today = new Date(now * 1000).toISOString().slice(0,10);
@@ -42,6 +47,18 @@ export function createReportService({ publicKey, issuer, audience, principals, r
       if (createHash('sha256').update(JSON.stringify(canonical)).digest('hex') !== bundle.capital_source.receipt_hash) throw Error('Capital receipt hash mismatch');
       // No shared cache; failed or revoked reads cannot reuse previous success.
       return structuredClone(bundle);
+    },
+    readLifecycle(token, request) {
+      exact(request,['entity_id','case_id','transaction_id']); text(request.transaction_id);
+      const {claims,assignment,now}=authenticate(token,{entity_id:request.entity_id,case_id:request.case_id});
+      if(typeof loadLifecycle!=='function'||typeof withLifecycleAccess!=='function'||!assignment.lifecycle_context) throw Error('Lifecycle not configured');
+      if(assignment.lifecycle_context.transaction_id!==request.transaction_id)throw Error('Transaction denied');
+      return withLifecycleAccess(claims,Object.freeze({...request}),()=>{
+        const loaded=loadLifecycle(Object.freeze({...request}),claims.sub);
+        exact(loaded,['report','digest']);
+        validateLifecycle(loaded.report,assignment.lifecycle_context,new Date(now*1000).toISOString().slice(0,10),loaded.digest);
+        return structuredClone(loaded.report);
+      });
     }
   });
 }

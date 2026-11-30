@@ -35,6 +35,22 @@ export function validateLifecycle(report,expected,today,expectedDigest) {
   return report;
 }
 
+function validateNestedSource(value, context) {
+  if (Array.isArray(value)) { for (const item of value) validateNestedSource(item, context); return; }
+  if (!value || typeof value !== 'object') return;
+  const identities = ['case_id','borrower_id','manufacturer_id','operator_id','equipment_asset_id','financing_application_id','transaction_id','terms_hash','terms_version','correlation_id'];
+  for (const [key, item] of Object.entries(value)) {
+    if (identities.includes(key) && item !== context[key]) throw Error('Nested source identity/terms mismatch');
+    if ((key === 'commercial_status' || key === 'operational_status') && item !== 'HOLD') throw Error('Nested operational promotion denied');
+    if (key === 'synthetic' && item !== true) throw Error('Nested real-source claim denied');
+    if (key === 'evidence_status' && !['UNVERIFIED','MISSING','EXPIRED','DISPUTED'].includes(item)) throw Error('Nested verified evidence claim denied');
+    if (key === 'source_owner_acceptance' && item !== 'PROVISIONAL_NOT_ACCEPTED') throw Error('Nested owner acceptance denied');
+    if (['forecast_inclusion','consolidated_forecast_inclusion','scale_mode_active','scale_mode_enabled','operational_approval','production_ready','transfer_authorized','trading_enabled'].includes(key) && item !== false) throw Error('Nested operational permission denied');
+    if ((key.startsWith('actual_') || ['third_party_aum','unverified_distributable_profits','distributable_investment_capital'].includes(key)) && (typeof item !== 'string' || !/^-?0+(?:\.0+)?$/.test(item))) throw Error('Nested actual capital must remain zero');
+    validateNestedSource(item, context);
+  }
+}
+
 export function validateEcosystemDetails(details, context, expectedDigest) {
   exact(details,['schema_version','context','classification','capital_projection','collateral_valuation','servicing_snapshot','alternative_snapshot','offers','consent','actual_capital','commercial_status','operational_status']);
   hash(expectedDigest);
@@ -43,6 +59,7 @@ export function validateEcosystemDetails(details, context, expectedDigest) {
   for(const k of ['capital_projection','collateral_valuation','servicing_snapshot','alternative_snapshot']){
     if(!details[k]||Object.getPrototypeOf(details[k])!==Object.prototype)throw Error('Source projection object required');
     canonical(details[k]);
+    validateNestedSource(details[k], context);
   }
   if(!Array.isArray(details.offers)||details.offers.length!==3)throw Error('Three independent fictional offers required');
   const banks=new Set(),offers=new Set();

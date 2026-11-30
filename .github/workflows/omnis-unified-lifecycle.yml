@@ -1,15 +1,15 @@
 name: Offline unified lifecycle
 on:
   push:
-    branches: [codex/unified-lifecycle-v1]
+    branches: [codex/ci-qualification-v1]
 permissions:
   contents: read
 concurrency:
   group: omnis-lifecycle-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   synthetic:
-    if: vars.OMNIS_FREE_CI_ENABLED == 'true'
+    if: vars.OMNIS_FREE_CI_ENABLED == 'true' && vars.OMNIS_ZERO_SPEND_CONFIRMED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

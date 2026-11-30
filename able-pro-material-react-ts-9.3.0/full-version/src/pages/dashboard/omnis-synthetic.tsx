@@ -16,7 +16,14 @@ export default function OmnisSynthetic({ model }: { model?: SyntheticReadModel }
       <h1>{model.title}</h1>
       <p>{model.status}</p>
       <p>{model.period}</p>
-      <dl>{model.rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <dl>
+        {model.rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
       <p>{model.notice}</p>
       <small>{model.lineage}</small>
     </main>

@@ -1,5 +1,6 @@
 import { verify, createHash } from 'node:crypto';
-import { validateLifecycle } from './lifecycleContracts.mjs';
+import { lifecyclePortfolioModel } from './lifecycleReadModel.mjs';
+import { validateLifecycle, validateEcosystemDetails } from './lifecycleContracts.mjs';
 import { exact, text, validateViability, validatePortfolio, validateCapital, fresh, hash } from './contracts.mjs';
 
 function decode(part) {
@@ -8,7 +9,7 @@ function decode(part) {
   if (bytes.toString('base64url') !== part) throw Error('Noncanonical JWT');
   return JSON.parse(bytes.toString('utf8'));
 }
-export function createReportService({ publicKey, issuer, audience, principals, revokedTokens, loadReports, clock, loadLifecycle, withLifecycleAccess }) {
+export function createReportService({ publicKey, issuer, audience, principals, revokedTokens, loadReports, clock, loadLifecycle, withLifecycleAccess, loadEcosystem }) {
   text(issuer); text(audience);
   if (publicKey?.asymmetricKeyType !== 'ed25519' || !(principals instanceof Map) || !(revokedTokens instanceof Set) || typeof loadReports !== 'function' || typeof clock !== 'function') throw Error('Trusted configuration required');
   function authenticate(token, request) {
@@ -30,7 +31,7 @@ export function createReportService({ publicKey, issuer, audience, principals, r
       hash(assignment.terms_hash);
       return { claims, assignment, now };
   }
-  return Object.freeze({
+  const service = {
     read(token, request) {
       const { claims, assignment, now } = authenticate(token, request);
       const bundle = loadReports(Object.freeze({...request}), claims.sub);
@@ -49,16 +50,31 @@ export function createReportService({ publicKey, issuer, audience, principals, r
       return structuredClone(bundle);
     },
     readLifecycle(token, request) {
+      return readLifecycle(token, request, null);
+    },
+    readEcosystem(token, request) {
+      return readLifecycle(token, request, 'ecosystem');
+    },
+    readLifecyclePortfolio(token, request) {
+      return readLifecycle(token, request, lifecyclePortfolioModel);
+    }
+  };
+  function readLifecycle(token, request, projection) {
       exact(request,['entity_id','case_id','transaction_id']); text(request.transaction_id);
       const {claims,assignment,now}=authenticate(token,{entity_id:request.entity_id,case_id:request.case_id});
-      if(typeof loadLifecycle!=='function'||typeof withLifecycleAccess!=='function'||!assignment.lifecycle_context) throw Error('Lifecycle not configured');
+      const loader = projection === 'ecosystem' ? loadEcosystem : loadLifecycle;
+      if(typeof loader!=='function'||typeof withLifecycleAccess!=='function'||!assignment.lifecycle_context) throw Error('Lifecycle not configured');
       if(assignment.lifecycle_context.transaction_id!==request.transaction_id)throw Error('Transaction denied');
       return withLifecycleAccess(claims,Object.freeze({...request}),()=>{
-        const loaded=loadLifecycle(Object.freeze({...request}),claims.sub);
-        exact(loaded,['report','digest']);
+        const loaded=loader(Object.freeze({...request}),claims.sub);
+        exact(loaded,projection === 'ecosystem' ? ['report','digest','details','detailsDigest'] : ['report','digest']);
         validateLifecycle(loaded.report,assignment.lifecycle_context,new Date(now*1000).toISOString().slice(0,10),loaded.digest);
-        return structuredClone(loaded.report);
+        if(projection === 'ecosystem') {
+          validateEcosystemDetails(loaded.details,assignment.lifecycle_context,loaded.detailsDigest);
+          return {portfolio:lifecyclePortfolioModel(loaded.report),details:structuredClone(loaded.details)};
+        }
+        return projection === null ? structuredClone(loaded.report) : projection(structuredClone(loaded.report));
       });
-    }
-  });
+  }
+  return Object.freeze(service);
 }

@@ -34,3 +34,20 @@ export function validateLifecycle(report,expected,today,expectedDigest) {
   for(const e of report.risk_events)text(e);
   return report;
 }
+
+export function validateEcosystemDetails(details, context, expectedDigest) {
+  exact(details,['schema_version','context','classification','capital_projection','collateral_valuation','servicing_snapshot','alternative_snapshot','offers','consent','actual_capital','commercial_status','operational_status']);
+  hash(expectedDigest);
+  if(lifecycleDigest(details)!==expectedDigest||canonical(details.context)!==canonical(context))throw Error('Ecosystem details binding mismatch');
+  if(details.schema_version!=='ol.ecosystem-details.1'||details.classification!=='FABRICATED_NOT_COMMERCIAL'||details.actual_capital!=='0.00'||details.commercial_status!=='HOLD'||details.operational_status!=='HOLD')throw Error('Ecosystem governance denied');
+  for(const k of ['capital_projection','collateral_valuation','servicing_snapshot','alternative_snapshot']){
+    if(!details[k]||Object.getPrototypeOf(details[k])!==Object.prototype)throw Error('Source projection object required');
+    canonical(details[k]);
+  }
+  if(!Array.isArray(details.offers)||details.offers.length!==3)throw Error('Three independent fictional offers required');
+  const banks=new Set(),offers=new Set();
+  for(const offer of details.offers){exact(offer,['offer_id','bank_id','terms_hash','status']);text(offer.offer_id);text(offer.bank_id);if(offer.terms_hash!==context.terms_hash||offer.status!=='CONDITIONAL_SYNTHETIC'||banks.has(offer.bank_id)||offers.has(offer.offer_id))throw Error('Independent conditional offer binding denied');banks.add(offer.bank_id);offers.add(offer.offer_id);}
+  exact(details.consent,['bank_id','version','status']);
+  if(!banks.has(details.consent.bank_id)||details.consent.bank_id!=='bank-a'||details.consent.version!==context.consent_version||details.consent.status!=='ACTIVE_AT_READ')throw Error('Current consent projection denied');
+  return details;
+}

@@ -14,9 +14,16 @@ export function validateLifecycle(report,expected,today,expectedDigest) {
   fresh(report,today);hash(expectedDigest);
   if(lifecycleDigest(report)!==expectedDigest)throw Error('Lifecycle integrity mismatch');
   if(!/^[0-9a-f]{40}$/.test(report.source_revision))throw Error('Source revision required');
-  exact(report.context,Object.keys(expected));
-  if(canonical(report.context)!==canonical(expected))throw Error('Case/terms/consent context mismatch');
-  if(report.context.synthetic!==true||report.context.evidence_status!=='UNVERIFIED'||report.context.source_owner_acceptance!=='PROVISIONAL_NOT_ACCEPTED')throw Error('Fabricated evidence cannot be accepted');
+  const contextFields=['schema_version','case_id','borrower_id','manufacturer_id','operator_id','equipment_asset_id','financing_application_id','transaction_id','lender_id','terms_version','terms_hash','evidence_version','consent_version','correlation_id','event_sequence','synthetic','evidence_status','source_owner_acceptance'];
+  for(const context of [report.context,expected]) {
+    exact(context,contextFields);
+    if(context.schema_version!=='ol.unified-transaction.1'||context.synthetic!==true||context.evidence_status!=='UNVERIFIED'||context.source_owner_acceptance!=='PROVISIONAL_NOT_ACCEPTED')throw Error('Fabricated evidence cannot be accepted');
+    for(const k of ['case_id','borrower_id','manufacturer_id','operator_id','equipment_asset_id','financing_application_id','transaction_id','correlation_id'])if(typeof context[k]!=='string'||!/^[A-Za-z0-9_.:-]{1,128}$/.test(context[k]))throw Error('Bounded ASCII identifier required');
+    if(context.lender_id!==null&&(typeof context.lender_id!=='string'||!/^[A-Za-z0-9_.:-]{1,128}$/.test(context.lender_id)))throw Error('Lender identity required');
+    for(const k of ['terms_version','evidence_version','consent_version','event_sequence'])if(!Number.isSafeInteger(context[k])||context[k]<1)throw Error('Positive interoperable integer version required');
+    hash(context.terms_hash);
+  }
+  if(canonical(report.context)!==canonical(expected))throw Error('Case/terms/consent/version context mismatch');
   for(const k of ['actual_bank_commitments','actual_funded_assets','third_party_aum','distributable_investment_capital'])if(report[k]!=='0.00')throw Error('Nonzero actual denied');
   if(report.commercial_status!=='HOLD'||report.operational_status!=='HOLD'||report.forecast_inclusion!==false||report.scale_mode_active!==false)throw Error('Governance denied');
   exact(report.economics,['hypothetical_bank_financing','modeled_ol_earnings','manufacturer_economics','customer_affordability','outstanding_simulated_debt']);

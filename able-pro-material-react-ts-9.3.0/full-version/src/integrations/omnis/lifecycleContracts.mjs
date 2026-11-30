@@ -45,7 +45,7 @@ function validateNestedSource(value, context) {
     if (key === 'synthetic' && item !== true) throw Error('Nested real-source claim denied');
     if (key === 'evidence_status' && !['UNVERIFIED','MISSING','EXPIRED','DISPUTED'].includes(item)) throw Error('Nested verified evidence claim denied');
     if (key === 'source_owner_acceptance' && item !== 'PROVISIONAL_NOT_ACCEPTED') throw Error('Nested owner acceptance denied');
-    if (['forecast_inclusion','consolidated_forecast_inclusion','scale_mode_active','scale_mode_enabled','operational_approval','production_ready','transfer_authorized','trading_enabled'].includes(key) && item !== false) throw Error('Nested operational permission denied');
+    if (['forecast_inclusion','consolidated_forecast_inclusion','scale_mode_active','scale_mode_enabled','operational_approval','operational_authority','production_ready','transfer_authorized','trading_enabled'].includes(key) && item !== false) throw Error('Nested operational permission denied');
     if ((key.startsWith('actual_') || ['third_party_aum','unverified_distributable_profits','distributable_investment_capital'].includes(key)) && (typeof item !== 'string' || !/^-?0+(?:\.0+)?$/.test(item))) throw Error('Nested actual capital must remain zero');
     validateNestedSource(item, context);
   }
